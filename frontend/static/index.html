@@ -511,6 +511,13 @@
 <!-- Toast -->
 <div class="toast" id="toast"></div>
 
-<script src="/static/app.js?v=2.7"></script>
+<!-- ═══ BACKEND CONFIG ═══
+     Set MAVISE_API_URL to your backend URL when deploying the frontend separately.
+     Example: window.MAVISE_API_URL = 'https://mavise-api.up.railway.app';
+     Leave as empty string '' to use same-origin (local FastAPI serving both). -->
+<script>
+  window.MAVISE_API_URL = '';  // <-- Set your backend URL here for Vercel deployment
+</script>
+<script src="/static/app.js?v=2.8"></script>
 </body>
 </html>

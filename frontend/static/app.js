@@ -2,7 +2,10 @@
    MAVISE SPA — Application Logic
    ═══════════════════════════════════════ */
 
-const API = '';  // Same origin
+// API base URL — can be overridden by setting window.MAVISE_API_URL before this script loads.
+// When running locally: '' (same-origin, FastAPI serves everything).
+// When frontend is on Vercel & backend is elsewhere: set window.MAVISE_API_URL = 'https://your-backend.up.railway.app'
+const API = (typeof window !== 'undefined' && window.MAVISE_API_URL) ? window.MAVISE_API_URL.replace(/\/$/, '') : '';
 console.log('--- MAVISE SPA v2.3 ENGINE LOADED ---');
 console.log('Face Detection & Mandatory Question Logic: ACTIVE');
 
