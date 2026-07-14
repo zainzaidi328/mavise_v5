@@ -516,7 +516,13 @@
      Example: window.MAVISE_API_URL = 'https://mavise-api.up.railway.app';
      Leave as empty string '' to use same-origin (local FastAPI serving both). -->
 <script>
-  window.MAVISE_API_URL = '';  // <-- Set your backend URL here for Vercel deployment
+  // On Vercel the API lives behind the Cloudflare tunnel started by START_PUBLIC.bat.
+  // NOTE: the tunnel URL changes every time the tunnel restarts — paste the new
+  // trycloudflare.com URL here and push to redeploy Vercel.
+  // Localhost (and the tunnel URL itself) serve the API same-origin, so they use ''.
+  window.MAVISE_API_URL = location.hostname.endsWith('.vercel.app')
+    ? 'https://prototype-hampshire-clark-exhibits.trycloudflare.com'
+    : '';
 </script>
 <script src="/static/app.js?v=2.8"></script>
 </body>
