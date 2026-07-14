@@ -66,14 +66,22 @@ except Exception as e:
     print("Failed to initialize inferencer:", e)
     inferencer = None
 
-# Initialize Whisper for subtitles
-try:
-    import whisper
-    print("API loading Whisper tiny model for subtitles...")
-    whisper_model = whisper.load_model("tiny")
-except Exception as e:
-    print("Failed to load whisper model:", e)
-    whisper_model = None
+# Whisper (subtitles) is loaded lazily on first use to keep startup memory low
+# (important on small hosts like Render's free 512 MB tier).
+whisper_model = None
+_whisper_load_failed = False
+
+def get_whisper_model():
+    global whisper_model, _whisper_load_failed
+    if whisper_model is None and not _whisper_load_failed:
+        try:
+            import whisper
+            print("API loading Whisper tiny model for subtitles...")
+            whisper_model = whisper.load_model("tiny")
+        except Exception as e:
+            print("Failed to load whisper model:", e)
+            _whisper_load_failed = True
+    return whisper_model
 
 def cleanup_files(file_paths):
     for f in file_paths:
@@ -300,9 +308,10 @@ def _run_enhance_sync(raw_video_bytes, raw_video_filename, audio_bytes, audio_fi
 
         # 5. Generate subtitles
         logger.info("[ENHANCE] Generating subtitles...")
-        if whisper_model is not None:
+        _whisper = get_whisper_model()
+        if _whisper is not None:
             try:
-                result = whisper_model.transcribe(out_audio_path, fp16=False)
+                result = _whisper.transcribe(out_audio_path, fp16=False)
                 # Write VTT manually to guarantee correct path and avoid writer issues
                 with open(vtt_path, "w", encoding="utf-8") as f:
                     f.write("WEBVTT\n\n")

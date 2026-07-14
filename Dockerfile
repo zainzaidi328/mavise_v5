@@ -25,5 +25,6 @@ ENV HOME=/app \
 # Pre-download the Whisper "tiny" model into the image so startup is fast
 RUN python -c "import whisper; whisper.load_model('tiny')"
 
+# HF Spaces uses port 7860; Render injects its own $PORT
 EXPOSE 7860
-CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "7860", "--timeout-keep-alive", "300"]
+CMD uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-7860} --timeout-keep-alive 300

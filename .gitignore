@@ -18,7 +18,10 @@ env/
 *.swo
 
 # Data & Models (excluded - too large for GitHub, ~1GB+ each)
-checkpoints/
+# Exception: the best checkpoint (19 MB) is committed so cloud hosts
+# (Render/HF) can build the API image straight from this repo.
+checkpoints/*
+!checkpoints/mavise_best.pth
 data/
 models/
 
