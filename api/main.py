@@ -16,6 +16,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from fastapi import FastAPI, UploadFile, File, BackgroundTasks, Query, Form
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import torchaudio
 import numpy as np
@@ -32,6 +33,14 @@ import base64
 import cv2
 
 app = FastAPI(title="MAVISE API", description="Multimodal Audio-Visual Speech Enhancement")
+
+# Allow the frontend to call this API from a different origin (e.g. Vercel -> HF Space)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # Paths should be relative to the project root for consistency
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

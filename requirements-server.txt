@@ -1,0 +1,16 @@
+# Server-only dependencies for the MAVISE API (Hugging Face Space).
+# torch/torchaudio are installed separately in the Dockerfile from the CPU wheel index.
+fastapi
+uvicorn
+python-multipart
+numpy<2
+scipy
+opencv-python-headless
+librosa
+soundfile
+silero-vad
+pesq
+pystoi
+openai-whisper
+matplotlib
+psycopg2-binary
