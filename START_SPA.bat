@@ -13,7 +13,7 @@ set DB_HOST=localhost
 set DB_PORT=5432
 set DB_NAME=mavise
 set DB_USER=postgres
-set DB_PASSWORD=halamadrid
+set DB_PASSWORD=postgres
 
 echo [Clearing port 8000 if already in use...]
 for /f "tokens=5" %%a in ('netstat -ano ^| findstr :8000 ^| findstr LISTENING') do taskkill /PID %%a /F >nul 2>&1
