@@ -66,6 +66,22 @@
           <button class="btn btn-primary btn-full" id="login-btn">Sign In</button>
           <div class="hairline-h"></div>
           <button class="btn btn-secondary btn-full" id="show-signup-btn">Create New Account</button>
+
+          <!-- Backend Connection Config (Useful when frontend is hosted on Vercel) -->
+          <div style="margin-top:1.2rem; text-align:center;">
+            <button id="toggle-server-settings-btn" type="button" style="background:none; border:none; color:var(--gray1, #888); font-size:0.75rem; cursor:pointer; text-decoration:underline;">
+              ⚙️ Server Connection Settings
+            </button>
+          </div>
+          <div id="server-settings-panel" style="display:none; margin-top:1rem; padding:0.8rem; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1); border-radius:6px; font-size:0.8rem; text-align:left;">
+            <label class="form-label" style="font-size:0.75rem;">Backend API URL</label>
+            <input class="form-input" type="text" id="custom-api-url" placeholder="https://your-backend.trycloudflare.com" style="font-size:0.8rem; padding:0.5rem; margin-bottom:0.5rem;">
+            <div style="display:flex; gap:0.5rem;">
+              <button class="btn btn-secondary btn-full btn-sm" id="save-api-url-btn" type="button">Save & Reconnect</button>
+              <button class="btn btn-secondary btn-sm" id="reset-api-url-btn" type="button" title="Reset to default">Reset</button>
+            </div>
+            <div id="server-status-badge" style="margin-top:0.5rem; font-size:0.7rem; color:var(--gray1, #888);"></div>
+          </div>
         </div>
         <!-- Signup Form -->
         <div id="signup-form" style="display:none;">
@@ -516,14 +532,8 @@
      Example: window.MAVISE_API_URL = 'https://mavise-api.up.railway.app';
      Leave as empty string '' to use same-origin (local FastAPI serving both). -->
 <script>
-  // On Vercel the API lives behind the Cloudflare tunnel started by START_PUBLIC.bat.
-  // NOTE: the tunnel URL changes every time the tunnel restarts — paste the new
-  // trycloudflare.com URL here and push to redeploy Vercel.
-  // Localhost (and the tunnel URL itself) serve the API same-origin, so they use ''.
-  window.MAVISE_API_URL = location.hostname.endsWith('.vercel.app')
-    ? 'https://prototype-hampshire-clark-exhibits.trycloudflare.com'
-    : '';
+  window.MAVISE_API_URL = '';  // <-- Set your backend URL here for Vercel deployment
 </script>
-<script src="/static/app.js?v=2.8"></script>
+<script src="/static/app.js?v=2.9"></script>
 </body>
 </html>

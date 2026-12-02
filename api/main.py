@@ -16,7 +16,6 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from fastapi import FastAPI, UploadFile, File, BackgroundTasks, Query, Form
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import torchaudio
 import numpy as np
@@ -31,13 +30,14 @@ from inference.infer import MaviseInferencer
 from data.preprocess_video import detect_faces, compute_lip_activity
 import base64
 import cv2
+from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(title="MAVISE API", description="Multimodal Audio-Visual Speech Enhancement")
 
-# Allow the frontend to call this API from a different origin (e.g. Vercel -> HF Space)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -66,22 +66,14 @@ except Exception as e:
     print("Failed to initialize inferencer:", e)
     inferencer = None
 
-# Whisper (subtitles) is loaded lazily on first use to keep startup memory low
-# (important on small hosts like Render's free 512 MB tier).
-whisper_model = None
-_whisper_load_failed = False
-
-def get_whisper_model():
-    global whisper_model, _whisper_load_failed
-    if whisper_model is None and not _whisper_load_failed:
-        try:
-            import whisper
-            print("API loading Whisper tiny model for subtitles...")
-            whisper_model = whisper.load_model("tiny")
-        except Exception as e:
-            print("Failed to load whisper model:", e)
-            _whisper_load_failed = True
-    return whisper_model
+# Initialize Whisper for subtitles
+try:
+    import whisper
+    print("API loading Whisper tiny model for subtitles...")
+    whisper_model = whisper.load_model("tiny")
+except Exception as e:
+    print("Failed to load whisper model:", e)
+    whisper_model = None
 
 def cleanup_files(file_paths):
     for f in file_paths:
@@ -308,10 +300,9 @@ def _run_enhance_sync(raw_video_bytes, raw_video_filename, audio_bytes, audio_fi
 
         # 5. Generate subtitles
         logger.info("[ENHANCE] Generating subtitles...")
-        _whisper = get_whisper_model()
-        if _whisper is not None:
+        if whisper_model is not None:
             try:
-                result = _whisper.transcribe(out_audio_path, fp16=False)
+                result = whisper_model.transcribe(out_audio_path, fp16=False)
                 # Write VTT manually to guarantee correct path and avoid writer issues
                 with open(vtt_path, "w", encoding="utf-8") as f:
                     f.write("WEBVTT\n\n")

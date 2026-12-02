@@ -2,10 +2,40 @@
    MAVISE SPA — Application Logic
    ═══════════════════════════════════════ */
 
-// API base URL — can be overridden by setting window.MAVISE_API_URL before this script loads.
-// When running locally: '' (same-origin, FastAPI serves everything).
-// When frontend is on Vercel & backend is elsewhere: set window.MAVISE_API_URL = 'https://your-backend.up.railway.app'
-const API = (typeof window !== 'undefined' && window.MAVISE_API_URL) ? window.MAVISE_API_URL.replace(/\/$/, '') : '';
+// API base URL — can be overridden by:
+// 1. URL parameter ?api=https://...
+// 2. localStorage 'MAVISE_API_URL'
+// 3. window.MAVISE_API_URL
+// 4. Default '' (same-origin, when FastAPI serves both frontend & backend)
+function getApiUrl() {
+  if (typeof window === 'undefined') return '';
+  const params = new URLSearchParams(window.location.search);
+  const paramApi = params.get('api');
+  if (paramApi) {
+    try { localStorage.setItem('MAVISE_API_URL', paramApi.replace(/\/$/, '')); } catch (_) {}
+    return paramApi.replace(/\/$/, '');
+  }
+  try {
+    const stored = localStorage.getItem('MAVISE_API_URL');
+    if (stored) return stored.replace(/\/$/, '');
+  } catch (_) {}
+  if (window.MAVISE_API_URL) {
+    return window.MAVISE_API_URL.replace(/\/$/, '');
+  }
+  return '';
+}
+
+const API = getApiUrl();
+
+function resolveUrl(url) {
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:') || url.startsWith('data:')) {
+    return url;
+  }
+  const base = API ? API : '';
+  const path = url.startsWith('/') ? url : `/${url}`;
+  return `${base}${path}`;
+}
 console.log('--- MAVISE SPA v2.3 ENGINE LOADED ---');
 console.log('Face Detection & Mandatory Question Logic: ACTIVE');
 
@@ -114,7 +144,13 @@ $('#login-btn').addEventListener('click', async () => {
       showError('login-error', data.detail || 'Invalid email or password');
     }
   } catch (e) {
-    showError('login-error', 'Cannot reach server');
+    if (!API && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+      showError('login-error', 'Cannot reach server: Frontend is deployed separately, but no backend API URL is configured. Open "⚙️ Server Connection Settings" below to set your backend URL.');
+      const panel = $('#server-settings-panel');
+      if (panel) panel.style.display = 'block';
+    } else {
+      showError('login-error', `Cannot reach server${API ? ' at ' + API : ''}. Please ensure your backend is running.`);
+    }
   }
 });
 
@@ -168,7 +204,13 @@ $('#signup-btn').addEventListener('click', async () => {
       showError('signup-error', data.detail || 'Email already exists');
     }
   } catch (e) {
-    showError('signup-error', 'Cannot reach server');
+    if (!API && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+      showError('signup-error', 'Cannot reach server: Frontend is deployed separately, but no backend API URL is configured. Open "⚙️ Server Connection Settings" below to set your backend URL.');
+      const panel = $('#server-settings-panel');
+      if (panel) panel.style.display = 'block';
+    } else {
+      showError('signup-error', `Cannot reach server${API ? ' at ' + API : ''}. Please ensure your backend is running.`);
+    }
   }
 });
 
@@ -820,7 +862,7 @@ function showResult() {
     if (player) {
       // Always start with the subtitled (burned-in) version.
       state.subtitlesOn = true;
-      player.src = state.enhancedVideoUrl;
+      player.src = resolveUrl(state.enhancedVideoUrl);
       player.load();
 
       // Subtitles are burned into the video by the backend; no <track> needed.
@@ -840,7 +882,7 @@ function showResult() {
     const dlBtn = $('#download-btn');
     if (dlBtn) {
       const baseName = (state.videoName || 'video.mp4').replace(/\.[^/.]+$/, '').replace(/[^a-z0-9_-]/gi, '_');
-      dlBtn.href = state.enhancedVideoUrl;
+      dlBtn.href = resolveUrl(state.enhancedVideoUrl);
       dlBtn.download = `MAVISE_Enhanced_${baseName}.mp4`;
     }
 
@@ -886,13 +928,13 @@ function showResult() {
 
     // Update Spectrogram Images
     const outSpecImg = $('#output-spec-img');
-    if (outSpecImg) outSpecImg.src = state.outputSpecUrl || '';
+    if (outSpecImg) outSpecImg.src = resolveUrl(state.outputSpecUrl) || '';
     
     const inSpecImg = $('#input-spec-img');
-    if (inSpecImg) inSpecImg.src = state.inputSpecUrl || '';
+    if (inSpecImg) inSpecImg.src = resolveUrl(state.inputSpecUrl) || '';
     
     const compOutSpecImg = $('#compare-output-spec-img');
-    if (compOutSpecImg) compOutSpecImg.src = state.outputSpecUrl || '';
+    if (compOutSpecImg) compOutSpecImg.src = resolveUrl(state.outputSpecUrl) || '';
 
   } catch (err) {
     console.error('showResult crash:', err);
@@ -940,7 +982,7 @@ $('#subtitle-toggle-btn').addEventListener('click', () => {
   const url = state.subtitlesOn ? state.enhancedVideoUrl : state.enhancedVideoUrlNoSub;
 
   if (player) {
-    player.src = url;
+    player.src = resolveUrl(url);
     player.load();
     // Restore playback position after the new source loads.
     player.addEventListener('loadedmetadata', function once() {
@@ -949,7 +991,7 @@ $('#subtitle-toggle-btn').addEventListener('click', () => {
       player.removeEventListener('loadedmetadata', once);
     });
   }
-  if (dlBtn) dlBtn.href = url;
+  if (dlBtn) dlBtn.href = resolveUrl(url);
   if (label) label.textContent = state.subtitlesOn ? '🚫 Remove Subtitles' : '💬 Show Subtitles';
 });
 
@@ -960,7 +1002,7 @@ $('#save-btn').addEventListener('click', async () => {
   try {
     showToast('Saving video...');
     // Fetch blob only when needed for saving
-    const videoRes = await fetch(state.enhancedVideoUrl);
+    const videoRes = await fetch(resolveUrl(state.enhancedVideoUrl));
     const blob = await videoRes.blob();
 
     const formData = new FormData();
@@ -971,7 +1013,7 @@ $('#save-btn').addEventListener('click', async () => {
     // If subtitles were fetched or we have a URL, we might need them. 
     // For now, let's just send the video as the backend handles basic saving.
     if (state.subtitleUrl) {
-      const subRes = await fetch(state.subtitleUrl);
+      const subRes = await fetch(resolveUrl(state.subtitleUrl));
       const subText = await subRes.text();
       formData.append('subtitles', new Blob([subText], { type: 'text/vtt' }), 'subtitles.vtt');
     }
@@ -1015,9 +1057,9 @@ async function loadSavedVideos() {
         <div class="section-label">${v.created_at}</div>
         <h4 style="font-size:1.05rem;margin-bottom:0.8rem;padding-right:25px;">${v.original_name}</h4>
         <div class="video-container">
-          <video controls preload="metadata" src="/saved_videos/${v.filename}"></video>
+          <video controls preload="metadata" src="${resolveUrl('/saved_videos/' + v.filename)}"></video>
         </div>
-        <a class="btn btn-secondary btn-full btn-sm" href="/saved_videos/${v.filename}" download="MAVISE_History_${v.original_name.replace(/\.[^/.]+$/, '')}.mp4" style="margin-top:0.5rem;">
+        <a class="btn btn-secondary btn-full btn-sm" href="${resolveUrl('/saved_videos/' + v.filename)}" download="MAVISE_History_${v.original_name.replace(/\.[^/.]+$/, '')}.mp4" style="margin-top:0.5rem;">
           ↓ Download MP4
         </a>
       </div>`;
@@ -1043,6 +1085,61 @@ async function deleteVideo(id) {
     console.error('Delete error:', e);
     showToast('Cannot reach server');
   }
+}
+
+// ── SERVER CONNECTION SETTINGS ──
+const customApiInput = $('#custom-api-url');
+const serverSettingsPanel = $('#server-settings-panel');
+const toggleSettingsBtn = $('#toggle-server-settings-btn');
+const saveApiBtn = $('#save-api-url-btn');
+const resetApiBtn = $('#reset-api-url-btn');
+const statusBadge = $('#server-status-badge');
+
+if (customApiInput) {
+  customApiInput.value = API || '';
+}
+
+if (statusBadge) {
+  if (API) {
+    statusBadge.innerHTML = `Connected to: <span style="color:var(--emerald); word-break:break-all;">${API}</span>`;
+  } else if (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+    statusBadge.innerHTML = `<span style="color:var(--red);">No backend configured (using same origin).</span>`;
+  } else {
+    statusBadge.innerHTML = `<span style="color:var(--emerald);">Local Mode (same origin: 127.0.0.1:8000)</span>`;
+  }
+}
+
+if (toggleSettingsBtn && serverSettingsPanel) {
+  toggleSettingsBtn.addEventListener('click', () => {
+    const isHidden = serverSettingsPanel.style.display === 'none';
+    serverSettingsPanel.style.display = isHidden ? 'block' : 'none';
+  });
+}
+
+if (saveApiBtn) {
+  saveApiBtn.addEventListener('click', () => {
+    const newUrl = (customApiInput.value || '').trim().replace(/\/$/, '');
+    try {
+      if (newUrl) {
+        localStorage.setItem('MAVISE_API_URL', newUrl);
+        showToast('Backend URL saved!');
+      } else {
+        localStorage.removeItem('MAVISE_API_URL');
+        showToast('Reset to default origin');
+      }
+    } catch (_) {}
+    setTimeout(() => window.location.reload(), 400);
+  });
+}
+
+if (resetApiBtn) {
+  resetApiBtn.addEventListener('click', () => {
+    try {
+      localStorage.removeItem('MAVISE_API_URL');
+    } catch (_) {}
+    showToast('Reset to default');
+    setTimeout(() => window.location.reload(), 400);
+  });
 }
 
 // ── INIT ──
